@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Nebula Mobile PRO</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&display=swap" rel="stylesheet">
+    <style>
+        :root { --bg-dark: #0a0a0c; --accent-blue: #00d2ff; --discord-green: #23a55a; --discord-red: #f23f43; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Fredoka One', cursive; -webkit-tap-highlight-color: transparent; }
+        body { background-color: var(--bg-dark); color: white; height: 100dvh; overflow: hidden; position: fixed; width: 100%; }
+        
+        /* FUNDO ANIMADO */
+        .background-animated { 
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; 
+            background: linear-gradient(125deg, #02001f, #001c3d, #0b001a, #051923);
+            background-size: 400% 400%; animation: gradientMove 12s ease infinite;
+        }
+        @keyframes gradientMove { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+
+        .circles { position: fixed; top:0; left:0; width:100%; height:100%; z-index:-1; overflow:hidden;}
+        .circles li { position: absolute; list-style: none; width: 20px; height: 20px; background: rgba(0, 210, 255, 0.15); animation: animateCircles 20s linear infinite; bottom: -150px; border-radius: 50%; }
+        .circles li:nth-child(1) { left: 25%; width: 40px; height: 40px; animation-delay: 0s; }
+        .circles li:nth-child(2) { left: 10%; width: 20px; height: 20px; animation-delay: 2s; animation-duration: 12s; }
+        .circles li:nth-child(3) { left: 70%; width: 30px; height: 30px; animation-delay: 4s; }
+        @keyframes animateCircles { 0% { transform: translateY(0) rotate(0deg); opacity: 1; border-radius: 50%; } 100% { transform: translateY(-1200px) rotate(720deg); opacity: 0; border-radius: 20%; } }
+
+        .screen { display: none; flex-direction: column; align-items: center; justify-content: center; height: 100%; width: 100%; padding: 20px; text-align: center; background: transparent; position: relative; z-index: 1; }
+        .active { display: flex; }
+
+        input, select { background: rgba(255, 255, 255, 0.05); border: 2px solid var(--accent-blue); border-radius: 25px; padding: 15px; color: white; font-size: 18px; width: 85%; margin: 10px 0; outline: none; text-align: center; backdrop-filter: blur(5px); }
+        select option { background: #1e1f22; color: white; }
+        
+        button { background: var(--accent-blue); color: black; border: none; padding: 12px 40px; border-radius: 50px; font-size: 20px; cursor: pointer; transition: 0.3s; margin: 5px; width: 85%; box-shadow: 0 4px 15px rgba(0, 210, 255, 0.3); }
+        button:active { transform: scale(0.98); }
+        button.secundary { background: #333; color: white; box-shadow: none; }
+        
+        .warning { background: rgba(255, 0, 0, 0.1); border: 2px dashed #ff4d4d; padding: 15px; border-radius: 15px; margin-top: 15px; font-size: 14px; color: #ff9999; width: 90%; backdrop-filter: blur(5px); }
+
+        #s-chat { padding: 0; justify-content: space-between; align-items: stretch; }
+        .chat-header { height: 65px; background: rgba(43, 45, 49, 0.5); display: flex; align-items: center; justify-content: space-between; padding: 0 15px; border-bottom: 1px solid rgba(255,255,255,0.1); backdrop-filter: blur(10px); }
+        
+        .header-left { display: flex; align-items: center; gap: 8px; max-width: 60%; overflow-x: auto; white-space: nowrap; }
+        .header-left::-webkit-scrollbar { display: none; }
+        .header-right { display: flex; align-items: center; gap: 15px; font-size: 24px; cursor: pointer; }
+        .user-thumb { width: 35px; height: 35px; border-radius: 50%; border: 2px solid var(--accent-blue); object-fit: cover; cursor: pointer; flex-shrink: 0; }
+        
+        .btn-logout { background: #ff4d4d; color: white; font-size: 10px; padding: 6px 10px; border-radius: 5px; cursor: pointer; flex-shrink: 0; }
+
+        .messages { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 12px; background: transparent; }
+        .msg-bubble { display: flex; gap: 10px; background: rgba(255,255,255,0.08); padding: 12px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.05); backdrop-filter: blur(8px); cursor: pointer; user-select: none; transition: background 0.2s; }
+        .msg-bubble:active { background: rgba(255,255,255,0.15); }
+        .msg-system { background: rgba(0, 210, 255, 0.1); border: 1px dashed var(--accent-blue); color: #00d2ff; font-size: 14px; text-align: center; padding: 8px; border-radius: 10px; font-family: sans-serif; align-self: center; width: fit-content; max-width: 90%; backdrop-filter: blur(5px); }
+
+        .msg-avatar { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; cursor: pointer; border: 1px solid rgba(255,255,255,0.2); }
+        .msg-name { color: var(--accent-blue); font-size: 14px; }
+        .msg-text { color: #dbdee1; font-family: sans-serif; font-size: 15px; word-break: break-word; margin-top: 2px; }
+        
+        .input-area { background: rgba(43, 45, 49, 0.85); width: 100%; padding: 10px 12px 25px; display: flex; flex-direction: column; gap: 5px; border-top: 1px solid rgba(255,255,255,0.05); backdrop-filter: blur(10px); }
+        .input-row { display: flex; width: 100%; align-items: center; gap: 8px; }
+        
+        .media-buttons-group { display: flex; gap: 6px; align-items: center; }
+        
+        .btn-discord-plus, .btn-discord-mic { 
+            width: 38px !important; 
+            height: 38px !important; 
+            min-width: 38px !important; 
+            max-width: 38px !important;
+            border-radius: 50% !important; 
+            background: #4e5058; 
+            color: #dbdee1; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            margin: 0 !important; 
+            padding: 0 !important; 
+            box-shadow: none !important;
+            border: none !important;
+            transition: 0.2s;
+        }
+        .btn-discord-plus { font-size: 24px; font-family: sans-serif; }
+        .btn-discord-mic { font-size: 18px; }
+        
+        .btn-discord-plus:active { background: #dbdee1; color: #313338; }
+        
+        .mic-discord-container { position: relative; display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; }
+        .recording-active { transform: scale(1.25) !important; background: var(--discord-red) !important; color: white !important; box-shadow: 0 0 10px var(--discord-red) !important; }
+
+        .voice-wave-bar { display: none; width: 100%; height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px; overflow: hidden; margin-top: 2px; position: relative; }
+        .voice-wave-pulse { width: 100%; height: 100%; background: var(--accent-blue); transform-origin: center; animation: wavePulse 0.6s infinite ease-in-out; display: none; }
+        @keyframes wavePulse { 0% { transform: scaleX(0.2); background: #ff4d4d; } 50% { transform: scaleX(1); background: var(--accent-blue); } 100% { transform: scaleX(0.2); background: #ff4d4d; } }
+
+        /* Status do Robô Pensando */
+        .robo-status-bar { display: none; width: 100%; text-align: left; padding-left: 95px; font-size: 13px; color: #ffcc00; font-family: sans-serif; animation: pulseThinking 1.5s infinite; }
+        @keyframes pulseThinking { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
+
+        .input-wrap { flex: 1; background: #383a40; border-radius: 20px; padding: 0 15px; }
+        .input-wrap input { border: none; margin: 0; padding: 12px 0; width: 100%; text-align: left; background: transparent; color: white; font-family: sans-serif; }
+
+        .custom-audio-player { display: flex; align-items: center; background: #111114; border: 1px solid #222; border-radius: 30px; padding: 8px 15px; min-width: 180px; max-width: 240px; gap: 12px; margin-top: 5px; }
+        .audio-play-btn { background: var(--accent-blue) !important; width: 32px !important; height: 32px !important; border-radius: 50% !important; display: flex; align-items: center; justify-content: center; color: black !important; font-size: 14px; cursor: pointer; padding: 0 !important; box-shadow: none !important; margin: 0 !important; }
+        .audio-timeline { flex: 1; height: 4px; background: #333; border-radius: 2px; position: relative; }
+        .audio-progress { height: 100%; width: 0%; background: var(--accent-blue); border-radius: 2px; }
+
+        .custom-modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); display: none; align-items: center; justify-content: center; z-index: 100; backdrop-filter: blur(8px); }
+        .modal-box { background: #1e1f22; width: 90%; max-height: 85vh; padding: 20px; border-radius: 20px; border: 2px solid var(--accent-blue); overflow-y: auto; }
+        .list-item { display: flex; justify-content: space-between; align-items: center; background: #2b2d31; padding: 10px; border-radius: 10px; margin-top: 8px; font-size: 14px; }
+        .btn-del { color: #ff4d4d; font-weight: bold; cursor: pointer; padding: 5px 10px; }
+
+        .user-menu-box button { margin: 8px 0; width: 100%; font-size: 16px; }
+        .mute-options { display: none; flex-direction: column; gap: 5px; margin-top: 10px; }
+
+        .dm-full-container { width: 100vw !important; height: 100dvh !important; max-height: 100dvh !important; border-radius: 0 !important; border: none !important; display: flex; flex-direction: column; background: transparent !important; }
+        .dm-main-body { flex: 1; display: flex; flex-direction: column; overflow: hidden; position: relative; background: transparent; }
+        
+        .dm-list-screen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(17, 18, 20, 0.95); display: flex; flex-direction: column; padding: 15px; z-index: 5; backdrop-filter: blur(10px); }
+        .dm-contact-item { padding: 15px; background: #2b2d31; margin-bottom: 8px; border-radius: 15px; font-size: 18px; border-left: 4px solid var(--accent-blue); cursor: pointer; display: flex; align-items: center; gap: 10px; }
+    </style>
+</head>
+<body>
+
+    <div class="background-animated"><ul class="circles"><li></li><li></li><li></li><li></li><li></li></ul></div>
+
+    <input type="file" id="f-edit" style="display:none" accept="image/*" onchange="editMyPic(this)">
+
+    <!-- TELA SENHA TURMA -->
+    <div id="s-pass" class="screen active">
+        <h2>Nebula Mobile</h2>
+        <input type="password" id="turma-pass" placeholder="Senha da Turma">
+        <button onclick="checkTurmaPass()">OK</button>
+        <div class="warning">⚠️ NAO ENTRE SER FOR SE OUTRA TURMA POIS E SO PRA NOVA. CASO VC FOR DE OUTRA E ALGUÉM PASSA A SENHA E BAN IMEDIATO</div>
+    </div>
+
+    <!-- TELA ESCOLHA -->
+    <div id="s-choice" class="screen">
+        <h2>Escolha</h2>
+        <button onclick="next('s-choice', 's-login')">ENTRAR NA CONTA</button>
+        <button class="secundary" onclick="next('s-choice', 's-reg-name')">CADASTRAR</button>
+        <div class="warning">⚠️ BAN IMEDIATO PARA OUTRAS TURMAS</div>
+    </div>
+
+    <!-- TELA LOGIN -->
+    <div id="s-login" class="screen">
+        <h2>Login</h2>
+        <input type="text" id="log-name" placeholder="Nome">
+        <input type="password" id="log-pass" placeholder="Senha">
+        <button onclick="doLogin()">ENTRAR</button>
+        <button class="secundary" onclick="next('s-login', 's-choice')">VOLTAR</button>
+    </div>
+
+    <!-- REGISTROS -->
+    <div id="s-reg-name" class="screen">
+        <input type="text" id="reg-name" placeholder="Seu Nome">
+        <button id="btn-reg-name" onclick="regCheckName()">PRÓXIMO</button>
+        <button class="secundary" onclick="next('s-reg-name', 's-choice')">VOLTAR</button>
+    </div>
+
+    <div id="s-reg-pass" class="screen">
+        <input type="password" id="reg-pass" placeholder="Crie uma Senha">
+        <button onclick="next('s-reg-pass', 's-reg-pic')">PRÓXIMO</button>
+    </div>
+
+    <div id="s-reg-pic" class="screen">
+        <div style="width:100px; height:100px; border-radius:50%; border:2px solid var(--accent-blue); overflow:hidden; background:#111;" onclick="document.getElementById('f').click()">
+            <img id="prev" style="width:100%; height:100%; display:none; object-fit:cover">
+            <span id="ico" style="line-height:100px; font-size:30px">+</span>
+        </div>
+        <input type="file" id="f" style="display:none" accept="image/*" onchange="read(this)">
+        <button onclick="finishReg()" style="margin-top:20px">FINALIZAR</button>
+    </div>
+
+    <!-- TELA CHAT PRINCIPAL -->
+    <div id="s-chat" class="screen">
+        <div class="chat-header">
+            <div class="header-left">
+                <img id="my-thumb" class="user-thumb" onclick="document.getElementById('f-edit').click()" title="Mudar foto">
+                <div class="btn-logout" onclick="logout()">SAIR</div>
+            </div>
+            <div class="header-right">
+                <span id="chat-dm-btn" onclick="openDMListScreen()">💬</span>
+                <span id="gear-btn" style="display:none;" onclick="openAdmin()">⚙️</span>
+            </div>
+        </div>
+
+        <div class="messages" id="box"></div>
+        
+        <!-- INPUT GLOBAL -->
+        <div class="input-area">
+            <div class="robo-status-bar" id="thinking-main">🤖 RoboNeo está pensando...</div>
+            <div class="input-row">
+                <div class="media-buttons-group">
+                    <button class="btn-discord-plus" onclick="document.getElementById('f-chat').click()">+</button>
+                    <div class="mic-discord-container">
+                        <button class="btn-discord-mic" id="mic-main">🎤</button>
+                    </div>
+                </div>
+                <div class="input-wrap"><input type="text" id="mi" placeholder="Conversar..."></div>
+                <button onclick="send()" style="width:auto; padding:10px 15px; font-size:16px;">OK</button>
+            </div>
+            <div class="voice-wave-bar" id="wave-main"><div class="voice-wave-pulse" id="pulse-main"></div></div>
+            <input type="file" id="f-chat" style="display:none" accept="image/*" onchange="sendChatImg(this)">
+        </div>
+    </div>
+
+    <!-- PAINEL ADMIN MODAL -->
+    <div id="admin-modal" class="custom-modal">
+        <div class="modal-box">
+            <h3>Admin Painel</h3>
+            <hr style="margin:10px 0; border-color:#333">
+            <h4>Chave da Turma</h4>
+            <input type="text" id="adm-turma-pass" placeholder="Nova Senha da Turma">
+            <button onclick="changeTurmaPassword()" style="background:#00ffaa; color:black;">ALTERAR & DESCONECTAR GERAL</button>
+            <hr style="margin:15px 0; border-color:#333">
+            <input type="text" id="r-nome" placeholder="Nome da Pessoa">
+            <input type="text" id="r-cargo" placeholder="Nome do Cargo">
+            <button onclick="addRole()">DAR CARGO</button>
+            <div id="list-roles"></div>
+            <hr style="margin:15px 0; border-color:#333">
+            <input type="text" id="b-nome" placeholder="Nome para Banir">
+            <button onclick="failedBan()" style="background:red; color:white">BANIR</button>
+            <div id="list-bans"></div>
+            <button onclick="document.getElementById('admin-modal').style.display='none'" class="secundary">FECHAR</button>
+        </div>
+    </div>
+
+    <!-- MENU RAPIDO DO USUARIO MODAL -->
+    <div id="user-menu-modal" class="custom-modal">
+        <div class="modal-box user-menu-box">
+            <h3 id="menu-user-title">Usuário</h3>
+            <button onclick="startPrivateDM()" style="background:#5865f2; color:white;">MENSAGEM PRIVADA</button>
+            <button onclick="toggleMuteOptions()" style="background:#ecc94b; color:black;">SILENCIAR</button>
+            <div id="mute-choices" class="mute-options">
+                <button onclick="applyMute(2)">2 Minutos</button>
+                <button onclick="applyMute(6)">6 Minutos</button>
+                <button onclick="applyMute(60)">1 Hora</button>
+                <button onclick="applyMute(1440)">1 Dia</button>
+            </div>
+            <button onclick="applyQuickBan()" style="background:#e53e3e; color:white;">BANIR</button>
+            <button onclick="document.getElementById('user-menu-modal').style.display='none'" class="secundary">CANCELAR</button>
+        </div>
+    </div>
+
+    <!-- DELETAR MENSAGEM -->
+    <div id="msg-actions-modal" class="custom-modal">
+        <div class="modal-box text-center" style="max-width:300px; text-align:center;">
+            <h3 style="margin-bottom:15px;">Gerenciar Mensagem</h3>
+            <button id="btn-action-delete" style="background:var(--discord-red); color:white; width:100%;">EXCLUIR MENSAGEM</button>
+            <button onclick="document.getElementById('msg-actions-modal').style.display='none'" class="secundary" style="width:100%; margin-top:5px;">CANCELAR</button>
+        </div>
+    </div>
+
+    <!-- CHAT PRIVADO DM -->
+    <div id="dm-modal" class="custom-modal">
+        <div class="modal-box dm-full-container">
+            <div class="chat-header">
+                <h3 id="dm-header-title">Mensagens Privadas</h3>
+                <button onclick="closeDMSystem()" style="width:auto; padding:5px 15px; font-size:14px;" class="secundary">FECHAR</button>
+            </div>
+            
+            <div class="dm-main-body">
+                <div class="dm-list-screen" id="dm-contacts-view">
+                    <h4 style="margin-bottom:15px; color:gray;">Conversas recentes ativas:</h4>
+                    <div id="dm-users-list-box" style="flex:1; overflow-y:auto;"></div>
+                </div>
+
+                <div class="messages" id="dm-box"></div>
+                
+                <!-- INPUT DM -->
+                <div class="input-area">
+                    <div class="robo-status-bar" id="thinking-dm">🤖 RoboNeo está pensando...</div>
+                    <div class="input-row">
+                        <div class="media-buttons-group">
+                            <button class="btn-discord-plus" onclick="document.getElementById('f-dm').click()">+</button>
+                            <div class="mic-discord-container">
+                                <button class="btn-discord-mic" id="mic-dm">🎤</button>
+                            </div>
+                        </div>
+                        <div class="input-wrap"><input type="text" id="dm-mi" placeholder="Mensagem privada..."></div>
+                        <button onclick="sendDMText()" style="width:auto; padding:10px 15px; font-size:16px;">OK</button>
+                    </div>
+                    <div class="voice-wave-bar" id="wave-dm"><div class="voice-wave-pulse" id="pulse-dm"></div></div>
+                    <input type="file" id="f-dm" style="display:none" accept="image/*" onchange="sendDMImg(this)">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase, ref, push, onValue, set, remove, get, child } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCVYg-gYUkNINf38NvjNNwWizNXNZZcTNM",
+            authDomain: "pulamenbros.firebaseapp.com",
+            databaseURL: "https://pulamenbros-default-rtdb.firebaseio.com",
+            projectId: "pulamenbros",
+            storageBucket: "pulamenbros.firebasestorage.app",
+            messagingSenderId: "652121003206",
+            appId: "1:652121003206:web:8080632010586bc87ef3c7"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+        
+        const chatRef = ref(db, 'servers/NEB-1507/categorias/mensagens');
+        const usersRef = ref(db, 'servers/NEB-1507/categorias/usuarios');
+        const rolesRef = ref(db, 'servers/NEB-1507/categorias/admin/roles');
+        const bansRef = ref(db, 'servers/NEB-1507/categorias/admin/bans');
+        const configRef = ref(db, 'servers/NEB-1507/categorias/config');
+
+        const ADM_PASS = "14162300";
+        window.myName = "";
+        window.myPic = "https://cdn-icons-png.flaticon.com/512/149/149071.png";
+        let roles = {};
+        let currentTargetUser = ""; 
+        let activeDMKey = ""; 
+        let systemTurmaPass = "901211";
+
+        const ROBONEO_ICON = "https://cdn-icons-png.flaticon.com/512/4712/4712109.png";
+        const OPENROUTER_API_KEY = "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";
+
+        const isAdmin = (nome) => {
+            if(["Teus", "Carlos", "Mateus"].includes(nome)) return true;
+            if(roles[nome]) return true;
+            return false;
+        };
+
+        window.playCustomAudio = (btn, audioId) => {
+            const audio = document.getElementById(audioId);
+            const progress = btn.nextElementSibling.querySelector('.audio-progress');
+            
+            if (audio.paused) {
+                audio.play();
+                btn.innerText = "⏸";
+                audio.ontimeupdate = () => {
+                    let pct = (audio.currentTime / audio.duration) * 100;
+                    progress.style.width = pct + "%";
+                };
+                audio.onended = () => {
+                    btn.innerText = "▶";
+                    progress.style.width = "0%";
+                };
+            } else {
+                audio.pause();
+                btn.innerText = "▶";
+            }
+        };
+
+        onValue(configRef, snapshot => {
+            const data = snapshot.val();
+            if(data) {
+                if(data.password) systemTurmaPass = data.password;
+                if(data.forceDisconnectTime && localStorage.getItem('nebula_user')) {
+                    if(!isAdmin(window.myName)) {
+                        const lastKick = localStorage.getItem('last_kick_time') || 0;
+                        if(Number(lastKick) < data.forceDisconnectTime) {
+                            localStorage.setItem('last_kick_time', data.forceDisconnectTime);
+                            logout();
+                        }
+                    }
+                }
+            }
+        });
+
+        const saved = localStorage.getItem('nebula_user');
+        if(saved) {
+            const d = JSON.parse(saved);
+            window.myName = d.nome; window.myPic = d.foto;
+            document.getElementById('my-thumb').src = window.myPic;
+            setTimeout(() => {
+                if(isAdmin(window.myName)) document.getElementById('gear-btn').style.display = "block";
+            }, 1500);
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById('s-chat').classList.add('active');
+        }
+
+        window.next = (c, n) => { document.getElementById(c).classList.remove('active'); document.getElementById(n).classList.add('active'); };
+        window.checkTurmaPass = () => { if(document.getElementById('turma-pass').value == systemTurmaPass) next('s-pass', 's-choice'); else alert("Senha incorreta!"); };
+
+        window.editMyPic = (i) => {
+            let r = new FileReader();
+            r.onload = async e => {
+                window.myPic = e.target.result;
+                document.getElementById('my-thumb').src = window.myPic;
+                await set(child(usersRef, window.myName.toLowerCase() + "/foto"), window.myPic);
+                localStorage.setItem('nebula_user', JSON.stringify({nome: window.myName, foto: window.myPic}));
+            };
+            r.readAsDataURL(i.files[0]);
+        };
+
+        window.regCheckName = async () => {
+            let n = document.getElementById('reg-name').value.trim();
+            if(!n) return;
+            const snap = await get(child(usersRef, n.toLowerCase()));
+            if(snap.exists()) { alert("Nome já existe!"); } else { window.myName = n; next('s-reg-name', 's-reg-pass'); }
+        };
+
+        window.finishReg = async () => {
+            let p = document.getElementById('reg-pass').value;
+            await set(child(usersRef, window.myName.toLowerCase()), { senha: p, foto: window.myPic, nome: window.myName });
+            localStorage.setItem('nebula_user', JSON.stringify({nome: window.myName, foto: window.myPic}));
+            push(chatRef, { nome: "Sistema", texto: `✨ ${window.myName} acabou de entrar no Nebula Mobile pela primeira vez!`, tipo: "sistema" });
+            location.reload();
+        };
+
+        window.doLogin = async () => {
+            let n = document.getElementById('log-name').value.trim();
+            let p = document.getElementById('log-pass').value;
+            if(p === ADM_PASS && ["Teus", "Carlos", "Mateus"].includes(n)) {
+                localStorage.setItem('nebula_user', JSON.stringify({nome: n, foto: window.myPic}));
+                push(chatRef, { nome: "Sistema", texto: `🚀 O administrador ${n} entrou no chat!`, tipo: "sistema" });
+                location.reload(); return;
+            }
+            const snap = await get(child(usersRef, n.toLowerCase()));
+            if(snap.exists() && snap.val().senha === p) {
+                localStorage.setItem('nebula_user', JSON.stringify({nome: snap.val().nome || n, foto: snap.val().foto}));
+                push(chatRef, { nome: "Sistema", texto: `👋 ${snap.val().nome || n} entrou no chat.`, tipo: "sistema" });
+                location.reload();
+            } else { alert("Erro no Login!"); }
+        };
+
+        window.logout = () => { localStorage.removeItem('nebula_user'); location.reload(); };
+
+        window.read = (i) => {
+            let r = new FileReader();
+            r.onload = e => { document.getElementById('prev').src = e.target.result; document.getElementById('prev').style.display='block'; document.getElementById('ico').style.display='none'; window.myPic = e.target.result; };
+            r.readAsDataURL(i.files[0]);
+        };
+
+        const checkMute = async () => {
+            const snap = await get(child(usersRef, window.myName.toLowerCase() + "/mutedUntil"));
+            if(snap.exists()) {
+                if(Date.now() < snap.val()) {
+                    alert(`Você está silenciado por moderação!`);
+                    return true;
+                }
+            }
+            return false;
+        };
+
+        async function fetchRoboNeoResponse(promptTexto, targetRefContext, statusElementId) {
+            const statusDiv = document.getElementById(statusElementId);
+            if(statusDiv) statusDiv.style.display = "block";
+
+            try {
+                const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+                    method: "POST",
+                    headers: {
+                        "Authorization": `Bearer ${OPENROUTER_API_KEY}`,
+                        "Content-Type": "application/json",
+                        "HTTP-Referer": window.location.href,
+                        "X-Title": "Nebula Mobile Chat"
+                    },
+                    body: JSON.stringify({
+                        "model": "google/gemma-2-9b-it:free",
+                        "messages": [
+                            {"role": "user", "content": promptTexto}
+                        ]
+                    })
+                });
+                
+                if(!response.ok) throw new Error("Erro na requisição da API");
+                
+                const data = await response.json();
+                const textReply = data.choices[0].message.content || "Não consegui processar o pedido.";
+                
+                push(targetRefContext, { 
+                    nome: "🤖 RoboNeo", 
+                    texto: textReply, 
+                    foto: ROBONEO_ICON, 
+                    tipo: "texto" 
+                });
+            } catch (err) {
+                console.error(err);
+                push(targetRefContext, { 
+                    nome: "🤖 RoboNeo", 
+                    texto: "❌ Ocorreu um erro de conexão com o meu servidor central.", 
+                    foto: ROBONEO_ICON, 
+                    tipo: "texto" 
+                });
+            } finally {
+                if(statusDiv) statusDiv.style.display = "none";
+            }
+        }
+
+        window.send = async () => {
+            let i = document.getElementById('mi');
+            let txt = i.value.trim();
+            if(!txt) return;
+
+            if(txt.toLowerCase().startsWith('/roboneo ')) {
+                if(await checkMute()) return;
+                let pergunta = txt.substring(9).trim();
+                push(chatRef, { nome: window.myName, texto: txt, foto: window.myPic, tipo: "texto" });
+                i.value = "";
+                if(pergunta) {
+                    await fetchRoboNeoResponse(pergunta, chatRef, 'thinking-main');
+                }
+                return;
+            }
+
+            if(txt.startsWith('/')) {
+                if(!isAdmin(window.myName)) {
+                    alert("Você não tem permissão para usar comandos!");
+                    i.value = ""; return;
+                }
+                if(txt === '/limpa') {
+                    await remove(chatRef);
+                    push(chatRef, { nome: "Sistema", texto: `🧹 O chat foi completamente limpo por ${window.myName}.`, tipo: "sistema" });
+                    i.value = ""; return;
+                }
+                if(txt.startsWith('/tiramute ')) {
+                    let alvo = txt.replace('/tiramute ', '').trim();
+                    if(alvo) {
+                        await remove(child(usersRef, alvo.toLowerCase() + "/mutedUntil"));
+                        push(chatRef, { nome: "Sistema", texto: `🔊 ${alvo} teve seu silenciamento removido por ${window.myName}.`, tipo: "sistema" });
+                    }
+                    i.value = ""; return;
+                }
+            }
+
+            if(await checkMute()) return;
+            push(chatRef, { nome: window.myName, texto: txt, foto: window.myPic, tipo: "texto" });
+            i.value = "";
+        };
+
+        window.sendChatImg = async (i) => {
+            if(await checkMute()) return;
+            let r = new FileReader();
+            r.onload = e => push(chatRef, { nome: window.myName, texto: e.target.result, foto: window.myPic, tipo: "imagem" });
+            r.readAsDataURL(i.files[0]);
+        };
+
+        window.openUserMenu = (nomeUsuario) => {
+            if(nomeUsuario === window.myName || nomeUsuario === "🤖 RoboNeo") return; 
+            currentTargetUser = nomeUsuario;
+            document.getElementById('menu-user-title').innerText = `Opções de Usuário: ${nomeUsuario}`;
+            document.getElementById('mute-choices').style.display = "none";
+            document.getElementById('user-menu-modal').style.display = "flex";
+        };
+
+        window.toggleMuteOptions = () => {
+            if(!isAdmin(window.myName)) return alert("Erro de Permissão: Você não tem cargo!");
+            const div = document.getElementById('mute-choices');
+            div.style.display = div.style.display === "flex" ? "none" : "flex";
+        };
+
+        window.applyMute = async (minutos) => {
+            if(!isAdmin(window.myName)) return alert("Erro de Permissão!");
+            const expirationTime = Date.now() + (minutos * 60 * 1000);
+            await set(child(usersRef, currentTargetUser.toLowerCase() + "/mutedUntil"), expirationTime);
+            push(chatRef, { nome: "Sistema", texto: `🔇 ${currentTargetUser} foi silenciado por ${minutos} minuto(s).`, tipo: "sistema" });
+            document.getElementById('user-menu-modal').style.display = "none";
+        };
+
+        window.applyQuickBan = () => {
+            if(!isAdmin(window.myName)) return alert("Erro de Permissão: Você não tem cargo!");
+            set(child(bansRef, currentTargetUser.toLowerCase()), currentTargetUser);
+            push(chatRef, { nome: "Sistema", texto: `🔨 ${currentTargetUser} foi banido do servidor!`, tipo: "sistema" });
+            document.getElementById('user-menu-modal').style.display = "none";
+        };
+
+        async function registrarDMAtivaNoBanco(u1, u2) {
+            u1 = u1.toLowerCase(); u2 = u2.toLowerCase();
+            await set(ref(db, `servers/NEB-1507/categorias/dms_ativas/${u1}/${u2}`), true);
+            await set(ref(db, `servers/NEB-1507/categorias/dms_ativas/${u2}/${u1}`), true);
+        }
+
+        window.startPrivateDM = async () => {
+            document.getElementById('user-menu-modal').style.display = "none";
+            document.getElementById('dm-modal').style.display = 'flex';
+            document.getElementById('dm-contacts-view').style.display = "none"; 
+            await registrarDMAtivaNoBanco(window.myName, currentTargetUser);
+            selectDMChat(currentTargetUser);
+        };
+
+        window.triggerMsgAction = (msgID, msgDono, localOndeEsta) => {
+            if(msgDono === "🤖 RoboNeo" && !isAdmin(window.myName)) return;
+            const modal = document.getElementById('msg-actions-modal');
+            const deleteBtn = document.getElementById('btn-action-delete');
+            modal.style.display = "flex";
+            
+            deleteBtn.onclick = async () => {
+                if(msgDono === window.myName || isAdmin(window.myName)) {
+                    let pathReference = `servers/NEB-1507/categorias/mensagens/${msgID}`;
+                    if(localOndeEsta !== 'global') {
+                        pathReference = `servers/NEB-1507/categorias/dms/${activeDMKey}/${msgID}`;
+                    }
+                    await remove(ref(db, pathReference));
+                    modal.style.display = "none";
+                } else {
+                    alert("Você não tem permissão para apagar a mensagem!");
+                    modal.style.display = "none";
+                }
+            };
+        };
+
+        onValue(chatRef, (s) => {
+            const box = document.getElementById('box'); box.innerHTML = "";
+            s.forEach(child => {
+                const msg = child.val(); const d = document.createElement('div');
+                const msgKey = child.key;
+                
+                if(msg.tipo === "sistema") {
+                    d.className = 'msg-system'; d.innerText = msg.texto;
+                } else {
+                    d.className = 'msg-bubble';
+                    let pressTimer;
+                    d.addEventListener('touchstart', () => { pressTimer = setTimeout(() => window.triggerMsgAction(msgKey, msg.nome, 'global'), 600); });
+                    d.addEventListener('touchend', () => clearTimeout(pressTimer));
+                    d.addEventListener('contextmenu', (e) => { e.preventDefault(); window.triggerMsgAction(msgKey, msg.nome, 'global'); });
+                    
+                    const badge = roles[msg.nome] ? `<span style="background:#5865f2; font-size:10px; padding:2px 5px; border-radius:4px; margin-left:5px">${roles[msg.nome]}</span>` : "";
+                    let content = msg.texto;
+                    if(msg.tipo === "imagem") content = `<img src="${msg.texto}" style="max-width:200px; border-radius:10px">`;
+                    
+                    if(msg.tipo === "audio") {
+                        content = `
+                        <div class="custom-audio-player">
+                            <button class="audio-play-btn" onclick="playCustomAudio(this, 'aud_${msgKey}')">▶</button>
+                            <div class="audio-timeline"><div class="audio-progress"></div></div>
+                            <audio id="aud_${msgKey}" src="${msg.texto}" style="display:none;"></audio>
+                        </div>`;
+                    }
+                    
+                    const avatarImg = document.createElement('img');
+                    avatarImg.src = msg.foto || "https://cdn-icons-png.flaticon.com/512/149/149071.png";
+                    avatarImg.className = 'msg-avatar';
+                    avatarImg.onclick = (e) => { e.stopPropagation(); window.openUserMenu(msg.nome); };
+                    
+                    const textContainer = document.createElement('div');
+                    textContainer.innerHTML = `<div class="msg-name">${msg.nome}${badge}</div><div class="msg-text">${content}</div>`;
+                    
+                    d.appendChild(avatarImg); d.appendChild(textContainer);
+                }
+                box.appendChild(d);
+            });
+            box.scrollTop = box.scrollHeight;
+        });
+
+        window.changeTurmaPassword = async () => {
+            const newPass = document.getElementById('adm-turma-pass').value.trim();
+            if(!newPass) return alert("Digite uma senha válida.");
+            const timestamp = Date.now();
+            await set(child(configRef, "password"), newPass);
+            await set(child(configRef, "forceDisconnectTime"), timestamp);
+            alert("Senha alterada!");
+            document.getElementById('admin-modal').style.display = "none";
+        };
+
+        window.openAdmin = () => document.getElementById('admin-modal').style.display = 'flex';
+        window.addRole = () => set(child(rolesRef, document.getElementById('r-nome').value), document.getElementById('r-cargo').value);
+        window.removeRole = (nome) => remove(child(rolesRef, nome));
+        window.failedBan = () => set(child(bansRef, document.getElementById('b-nome').value.toLowerCase()), document.getElementById('b-nome').value);
+        window.unban = (id) => remove(child(bansRef, id));
+
+        onValue(rolesRef, s => {
+            roles = s.val() || {};
+            const list = document.getElementById('list-roles'); list.innerHTML = "<b>Cargos:</b>";
+            for(let n in roles) {
+                list.innerHTML += `<div class="list-item">${n}: ${roles[n]} <span class="btn-del" onclick="removeRole('${n}')">X</span></div>`;
+            }
+            if(localStorage.getItem('nebula_user')) {
+                if(isAdmin(window.myName)) document.getElementById('gear-btn').style.display = "block";
+                else document.getElementById('gear-btn').style.display = "none";
+            }
+        });
+
+        onValue(bansRef, s => {
+            const bans = s.val() || {};
+            for(let id in bans) {
+                if(window.myName && window.myName.toLowerCase() === id.toLowerCase()) {
+                    alert("Você foi banido desta sala!"); logout();
+                }
+            }
+        });
+
+        let dmListenerDestructor = null; let dmListListenerDestructor = null;
+
+        window.openDMListScreen = () => {
+            document.getElementById('dm-modal').style.display = 'flex';
+            document.getElementById('dm-contacts-view').style.display = "flex"; 
+            document.getElementById('dm-header-title').innerText = "Mensagens Privadas";
+            const container = document.getElementById('dm-users-list-box'); container.innerHTML = "";
+            
+            if(dmListListenerDestructor) dmListListenerDestructor();
+            const minhasDMsRef = ref(db, `servers/NEB-1507/categorias/dms_ativas/${window.myName.toLowerCase()}`);
+            dmListListenerDestructor = onValue(minhasDMsRef, snapshot => {
+                container.innerHTML = "";
+                const data = snapshot.val() || {}; const keys = Object.keys(data);
+                if(keys.length === 0) {
+                    container.innerHTML = `<div style="color:gray; padding:15px; font-size:14px;">Nenhuma conversa activa.</div>`; return;
+                }
+                keys.forEach(userKey => {
+                    const formatName = userKey.toUpperCase(); const div = document.createElement('div');
+                    div.className = 'dm-contact-item'; div.innerHTML = `💬 <span>${formatName}</span>`;
+                    div.onclick = () => { document.getElementById('dm-contacts-view').style.display = "none"; selectDMChat(userKey); };
+                    container.appendChild(div);
+                });
+            });
+        };
+
+        window.closeDMSystem = () => {
+            document.getElementById('dm-modal').style.display = 'none';
+            if(dmListenerDestructor) dmListenerDestructor();
+            if(dmListListenerDestructor) dmListListenerDestructor();
+            activeDMKey = "";
+        };
+
+        function selectDMChat(targetUser) {
+            currentTargetUser = targetUser.toLowerCase();
+            document.getElementById('dm-header-title').innerText = `Chat com ${currentTargetUser.toUpperCase()}`;
+            const sorted = [window.myName.toLowerCase(), currentTargetUser].sort();
+            activeDMKey = `${sorted[0]}_and_${sorted[1]}`;
+
+            if(dmListenerDestructor) dmListenerDestructor();
+            const specificDMRef = ref(db, `servers/NEB-1507/categorias/dms/${activeDMKey}`);
+            dmListenerDestructor = onValue(specificDMRef, s => {
+                const box = document.getElementById('dm-box'); box.innerHTML = "";
+                const data = s.val() || {};
+                for(let id in data) {
+                    const msg = data[id]; const msgKey = id; const d = document.createElement('div');
+                    d.className = 'msg-bubble';
+                    let pressTimer;
+                    d.addEventListener('touchstart', () => { pressTimer = setTimeout(() => window.triggerMsgAction(msgKey, msg.nome, 'dm'), 600); });
+                    d.addEventListener('touchend', () => clearTimeout(pressTimer));
+                    d.addEventListener('contextmenu', (e) => { e.preventDefault(); window.triggerMsgAction(msgKey, msg.nome, 'dm'); });
+
+                    let content = msg.texto;
+                    if(msg.tipo === "imagem") content = `<img src="${msg.texto}" style="max-width:180px; border-radius:10px">`;
+                    if(msg.tipo === "audio") {
+                        content = `
+                        <div class="custom-audio-player">
+                            <button class="audio-play-btn" onclick="playCustomAudio(this, 'aud_${msgKey}')">▶</button>
+                            <div class="audio-timeline"><div class="audio-progress"></div></div>
+                            <audio id="aud_${msgKey}" src="${msg.texto}" style="display:none;"></audio>
+                        </div>`;
+                    }
+                    d.innerHTML = `<img src="${msg.foto || 'https://cdn-icons-png.flaticon.com/512/149/149071.png'}" class="msg-avatar"><div style="flex:1;"><div class="msg-name">${msg.nome} <span style="font-size:10px; color:gray;">(Privado)</span></div><div class="msg-text">${content}</div></div>`;
+                    box.appendChild(d);
+                }
+                box.scrollTop = box.scrollHeight;
+            });
+        }
+
+        window.sendDMText = async () => {
+            if(!activeDMKey) return alert("Nenhum chat privado ativo!");
+            let i = document.getElementById('dm-mi');
+            let txt = i.value.trim();
+            if(!txt) return;
+
+            if(txt.toLowerCase().startsWith('/roboneo ')) {
+                let pergunta = txt.substring(9).trim();
+                await registrarDMAtivaNoBanco(window.myName, currentTargetUser);
+                const targetChatRef = ref(db, `servers/NEB-1507/categorias/dms/${activeDMKey}`);
+                push(targetChatRef, { nome: window.myName, texto: txt, foto: window.myPic, tipo: "texto" });
+                i.value = "";
+                if(pergunta) {
+                    await fetchRoboNeoResponse(pergunta, targetChatRef, 'thinking-dm');
+                }
+                return;
+            }
+
+            await registrarDMAtivaNoBanco(window.myName, currentTargetUser);
+            const targetChatRef = ref(db, `servers/NEB-1507/categorias/dms/${activeDMKey}`);
+            push(targetChatRef, { nome: window.myName, texto: txt, foto: window.myPic, tipo: "texto" });
+            i.value = "";
+        };
+
+        window.sendDMImg = async (i) => {
+            if(!activeDMKey) return alert("Nenhum chat privado ativo!");
+            let r = new FileReader();
+            r.onload = async e => {
+                await registrarDMAtivaNoBanco(window.myName, currentTargetUser);
+                const targetChatRef = ref(db, `servers/NEB-1507/categorias/dms/${activeDMKey}`);
+                push(targetChatRef, { nome: window.myName, texto: e.target.result, foto: window.myPic, tipo: "imagem" });
+            };
+            r.readAsDataURL(i.files[0]);
+        };
+
+        let mediaRecorder = null; let audioChunks = []; let isRecording = false; 
+
+        async function setupAudioRecording(buttonId, waveBarId, pulseId, isDM = false) {
+            const btn = document.getElementById(buttonId); const waveBar = document.getElementById(waveBarId); const pulse = document.getElementById(pulseId);
+            const startRecording = async (e) => {
+                e.preventDefault(); if (isRecording) return; 
+                if(!isDM && await checkMute()) return;
+                audioChunks = [];
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    mediaRecorder = new MediaRecorder(stream); isRecording = true;
+                    mediaRecorder.ondataavailable = event => audioChunks.push(event.data);
+                    mediaRecorder.onstop = async () => {
+                        const audioBlob = new Blob(audioChunks, { type: 'audio/mp3' });
+                        const reader = new FileReader();
+                        reader.onloadend = async () => {
+                            const base64Audio = reader.result;
+                            if(isDM) {
+                                if(!activeDMKey) return;
+                                await registrarDMAtivaNoBanco(window.myName, currentTargetUser);
+                                push(ref(db, `servers/NEB-1507/categorias/dms/${activeDMKey}`), { nome: window.myName, texto: base64Audio, foto: window.myPic, tipo: "audio" });
+                            } else {
+                                push(chatRef, { nome: window.myName, texto: base64Audio, foto: window.myPic, tipo: "audio" });
+                            }
+                        };
+                        reader.readAsDataURL(audioBlob);
+                        stream.getTracks().forEach(track => track.stop()); isRecording = false;
+                    };
+                    mediaRecorder.start(); btn.classList.add('recording-active'); waveBar.style.display = "block"; pulse.style.display = "block";
+                } catch (err) { isRecording = false; alert("Acesso ao microfone recusado!"); }
+            };
+
+            const stopRecording = (e) => {
+                e.preventDefault();
+                if (mediaRecorder && mediaRecorder.state === "recording") {
+                    mediaRecorder.stop(); btn.classList.remove('recording-active'); waveBar.style.display = "none"; pulse.style.display = "none";
+                }
+            };
+            btn.addEventListener('mousedown', startRecording); btn.addEventListener('mouseup', stopRecording);
+            btn.addEventListener('touchstart', startRecording, { passive: false }); btn.addEventListener('touchend', stopRecording, { passive: false });
+        }
+
+        setupAudioRecording('mic-main', 'wave-main', 'pulse-main', false);
+        setupAudioRecording('mic-dm', 'wave-dm', 'pulse-dm', true);
+
+        document.getElementById('mi').addEventListener('keypress', e => { if(e.key === 'Enter') window.send(); });
+        document.getElementById('dm-mi').addEventListener('keypress', e => { if(e.key === 'Enter') window.sendDMText(); });
+    </script>
+</body>
+</html>
